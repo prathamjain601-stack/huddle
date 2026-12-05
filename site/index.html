@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huddle Cricket Companion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE   match-night second screen: lively, exact, never shouty
+   IDEA    a broadcast score bug and a lock-screen push, tied together by the match's drama trace
+   PICTURE floodlit ground on the TV with Huddle cards popping up; the phone lock screen; the drama trace beneath
+   COLOUR  turf green ground, chalk white, ball red for drama, crease yellow for alerts (one night-time world, fixed)
+   TYPE    Barlow Condensed (scoreboard lettering) + Barlow
+   LAYOUT  laptop: TV 62% | phone 38%, trace full width under both; phone: TV, trace, phone, how it works */
+:root{color-scheme:dark;--bg:#0a281e;--panel:#0f3628;--panel2:#154633;--ink:#eef4ec;--mut:#a7c3b4;--line:rgba(238,244,236,.14);--red:#ff5a4e;--gold:#ffd23f;--chalk:#f6f8f2;--deep:#082119;--turf:#1f6b46}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 max(16px,3vw)}
+.cond{font-family:'Barlow Condensed',Barlow,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.mut{color:var(--mut)}
+/* header */
+header{border-bottom:1px solid var(--line);background:var(--deep)}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-block:14px}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-right:auto}
+.brand h1{font:700 40px/1 'Barlow Condensed',sans-serif;letter-spacing:-.01em;margin:0}
+.brand h1 i{font-style:normal;color:var(--red)}
+.brand p{margin:0;color:var(--mut);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px;line-height:1.15;text-align:left}
+.chip small{display:block;color:var(--mut);font-size:13px}
+.chip[aria-pressed=true]{background:var(--chalk);color:var(--deep);border-color:var(--chalk)}
+.chip[aria-pressed=true] small{color:#3d5a4c}
+.ai{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--gold);color:#1d1a05;font-weight:700}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut);margin-right:6px}
+.dot.on{background:#5be38c}
+/* stage */
+.stage{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(300px,1fr);gap:24px;padding-block:22px 8px}
+.lbl{font:600 15px/1.2 Barlow,sans-serif;color:var(--mut);margin:0 0 8px}
+h2{font:700 30px/1.05 'Barlow Condensed',sans-serif;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+.sub{margin:0 0 14px;color:var(--mut);max-width:62ch}
+/* TV */
+.tv{background:#020a07;border-radius:16px;padding:10px;box-shadow:0 0 0 1px var(--line)}
+.screen{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#06241a}
+.screen>svg{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;top:3.5%;right:2.5%;background:rgba(2,10,7,.72);border-radius:6px;padding:4px 10px;font:600 14px/1.3 'Barlow Condensed',sans-serif}
+.tag b{color:var(--red)}
+.card{position:absolute;top:4%;left:2.5%;width:min(58%,420px);background:var(--chalk);color:#0b2a20;border-radius:12px;padding:14px 16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:none}
+.card.show{display:block;animation:pop .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:translateY(-14px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.card.show{animation:none}}
+.card .k{display:flex;justify-content:space-between;gap:8px;font:700 14px/1.2 'Barlow Condensed',sans-serif;color:#c42a20}
+.card .k span:last-child{color:#5b7467;font-weight:600}
+.card .t{font-size:17px;line-height:1.35;margin:6px 0 8px;font-weight:500}
+.card .q{font-weight:700;font-size:16px;line-height:1.3;border-top:1px solid #d9e2db;padding-top:8px}
+.card .q:before{content:'Ask the room: ';color:#c42a20}
+.card .f{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#5b7467}
+.card .f button{border:1px solid #c9d6cd;background:#fff;border-radius:8px;padding:6px 10px;min-height:36px;font-size:13px;font-weight:600;color:#0b2a20}
+.bar{height:3px;background:#dfe7e1;border-radius:2px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:#c42a20;width:100%}
+.bug{position:absolute;left:2.5%;right:2.5%;bottom:4%;background:var(--chalk);color:#0b2a20;border-radius:10px;overflow:hidden;display:grid;grid-template-columns:auto auto minmax(0,1.2fr) minmax(0,1fr);font-family:'Barlow Condensed',sans-serif}
+.bug .tm{background:var(--deep);color:var(--chalk);display:grid;place-items:center;padding:0 14px;font-weight:700;font-size:24px}
+.bug .sc{padding:6px 14px;border-right:1px solid #dbe3dd;white-space:nowrap}
+.bug .sc b{font-size:34px;line-height:1;display:block}
+.bug .sc span{font-size:15px;color:#4b6658}
+.bug .bt,.bug .bw{padding:7px 12px;font-size:17px;line-height:1.25;display:grid;align-content:center}
+.bug .bt{border-right:1px solid #dbe3dd}
+.bug .row{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.bug .row span:first-child{overflow:hidden;text-overflow:ellipsis}
+.bug .out{color:#c42a20;text-decoration:line-through}
+.balls{display:flex;gap:4px;margin-top:3px}
+.balls i{font-style:normal;display:grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:#e6ece7;font-size:14px;font-weight:700;padding:0 4px}
+.balls i.b4{background:#2c7be5;color:#fff}.balls i.b6{background:#7b3fe4;color:#fff}.balls i.bw{background:#c42a20;color:#fff}
+.bug .eq{grid-column:1/-1;display:flex;align-items:center;gap:12px;background:#e9efea;padding:4px 12px;font-size:16px;font-weight:600}
+.wpbar{flex:1;height:8px;border-radius:4px;background:var(--gold);overflow:hidden;min-width:60px}
+.wpbar i{display:block;height:100%;background:var(--deep)}
+.under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.pane{background:var(--panel);border-radius:14px;padding:14px 16px;box-shadow:0 0 0 1px var(--line)}
+.pane h3{font:700 20px/1.1 'Barlow Condensed',sans-serif;margin:0 0 8px}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:230px;overflow:auto}
+.hist li{font-size:15px;line-height:1.35;border-left:3px solid var(--red);padding-left:10px}
+.hist li small{display:block;color:var(--mut);font-size:13px}
+.empty{color:var(--mut);font-size:15px;margin:0}
+form.ask{display:flex;gap:8px;margin-top:4px}
+form.ask input{flex:1;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--deep);min-height:44px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sugg button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 10px;font-size:13px;min-height:34px}
+.ans{font-size:15px;line-height:1.45;white-space:pre-wrap;margin:6px 0 0}
+/* phone side */
+.pocket .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:8px 10px;min-height:44px;font-size:14px;line-height:1.15}
+.seg button[aria-pressed=true]{background:var(--gold);color:#1d1a05;font-weight:700}
+.field label{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
+.field select{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;font-size:16px}
+.phone{width:min(100%,312px);margin:0 auto;aspect-ratio:9/18.5;border-radius:44px;background:#020a07;padding:10px;box-shadow:0 0 0 1px var(--line),0 20px 40px rgba(0,0,0,.35)}
+.lock{position:relative;height:100%;border-radius:36px;overflow:hidden;background:linear-gradient(170deg,#24513f 0%,#0f3426 45%,#0a1f18 100%);display:flex;flex-direction:column}
+.lock:before{content:'';position:absolute;inset:0;background:radial-gradient(120% 50% at 80% 0%,rgba(255,210,63,.18),transparent 60%),radial-gradient(90% 40% at 0% 100%,rgba(255,90,78,.14),transparent 60%);pointer-events:none}
+.sb{display:flex;justify-content:space-between;padding:12px 24px 0;font-size:13px;font-weight:600;position:relative}
+.isl{position:absolute;left:50%;top:9px;transform:translateX(-50%);width:90px;height:24px;border-radius:12px;background:#000}
+.clock{text-align:center;position:relative;margin-top:14px}
+.clock div{font-size:13px;font-weight:600;color:#dfeae3}
+.clock b{display:block;font:600 64px/1 'Barlow Condensed',sans-serif;letter-spacing:-.01em}
+.la{position:relative;margin:12px 12px 8px;background:rgba(4,16,12,.62);backdrop-filter:blur(10px);border-radius:20px;padding:10px 12px}
+.la .r1{display:flex;justify-content:space-between;align-items:baseline;font-family:'Barlow Condensed',sans-serif;font-size:19px;font-weight:700}
+.la .r1 span:last-child{font-size:14px;color:var(--mut);font-weight:600}
+.meter{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px}
+.meter .m{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
+.meter .m i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--red));transition:width .4s}
+.notes{position:relative;flex:1;overflow:auto;padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
+.note{text-align:left;border:0;border-radius:18px;background:rgba(246,248,242,.9);color:#0b2a20;padding:10px 12px;width:100%;line-height:1.3}
+.note .h{display:flex;justify-content:space-between;font-size:12px;color:#4b6658;margin-bottom:2px}
+.note .h b{color:#0b2a20;display:flex;align-items:center;gap:6px}
+.note .h b:before{content:'';width:16px;height:16px;border-radius:5px;background:var(--red)}
+.note .tt{font-weight:700;font-size:15px}
+.note .bd{font-size:14px}
+.note.old{opacity:.62}
+.quiet{color:#cfe0d6;font-size:13px;text-align:center;margin:8px 4px}
+.cu{position:absolute;inset:0;background:var(--chalk);color:#0b2a20;display:none;flex-direction:column;padding:44px 18px 16px;overflow:auto}
+.cu.show{display:flex}
+.cu h4{font:700 26px/1.05 'Barlow Condensed',sans-serif;margin:0}
+.cu .since{font-size:13px;color:#4b6658;margin:2px 0 10px}
+.cu .say{font-size:16px;line-height:1.45;margin:0 0 10px}
+.cu .swing{display:flex;align-items:center;gap:8px;font:700 18px/1 'Barlow Condensed',sans-serif;margin-bottom:10px}
+.cu .swing i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#c9d6cd,#c42a20)}
+.cu ul{margin:0 0 12px;padding-left:18px;font-size:14px;line-height:1.4}
+.cu .acts{display:flex;gap:8px;margin-top:auto}
+.cu .acts button{flex:1;border-radius:12px;min-height:44px;border:1px solid #c9d6cd;background:#fff;font-weight:700;color:#0b2a20}
+.cu .acts button.go{background:#0b2a20;color:var(--chalk);border-color:#0b2a20}
+.who{font-size:12px;color:#5b7467}
+/* trace */
+.trace{padding-block:14px 8px}
+.tracehd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:8px}
+.fig{position:relative;height:200px;background:var(--panel);border-radius:14px;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font:13px Barlow,sans-serif;fill:var(--mut)}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.play{width:52px;height:44px;border-radius:10px;border:0;background:var(--chalk);color:var(--deep);font-weight:700}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+label.chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);min-height:44px}
+label.chk input{width:18px;height:18px;accent-color:var(--gold)}
+/* how */
+.how{background:var(--chalk);color:#0b2a20;margin-top:28px}
+.how .wrap{padding-block:clamp(28px,4vw,52px)}
+.how h2{color:#0b2a20}
+.how .sub{color:#3d5a4c}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:18px}
+.steps div{border-top:4px solid #0b2a20;padding-top:12px}
+.steps h3{font:700 22px/1.1 'Barlow Condensed',sans-serif;margin:0 0 6px}
+.steps p{margin:0 0 8px;font-size:15px;line-height:1.5}
+.steps b.n{font:700 32px/1 'Barlow Condensed',sans-serif;display:block;color:#c42a20}
+footer{padding:16px 0 28px;font-size:13px;color:#3d5a4c}
+footer a{color:#0b2a20}
+@media (max-width:980px){.stage{grid-template-columns:minmax(0,1fr)}.under{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){
+ .screen{aspect-ratio:auto;overflow:visible;background:transparent}
+ .screen>svg{position:relative;display:block;height:200px;border-radius:8px}
+ .card,.bug{position:static;width:auto;margin-top:10px}
+ .phone{aspect-ratio:auto;height:600px}
+ .card{box-shadow:none}
+ .bug{grid-template-columns:auto minmax(0,1fr)}
+ .bug .bt,.bug .bw{grid-column:1/-1;border-right:0;border-top:1px solid #dbe3dd}
+ .steps{grid-template-columns:minmax(0,1fr)}
+ .brand h1{font-size:34px}
+ .fig{height:160px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap hd">
+  <div class="brand"><h1 class="cond">Hud<i>dle</i></h1><p>A live cricket companion for the couch and for the commute</p></div>
+  <div class="chips" id="chips" role="group" aria-label="Choose a match"></div>
+ </div>
+</header>
+
+<main class="wrap">
+ <section class="stage">
+  <div class="couch">
+   <p class="lbl">On the couch with friends</p>
+   <h2>Facts that start conversations, timed to the ball being bowled</h2>
+   <p class="sub">Every card is about who is batting and bowling right now: their head-to-head, this ground, the death overs, how often a chase like this has worked. Then a question for the room.</p>
+   <div class="tv">
+    <div class="screen" id="screen">
+     <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+       <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03140e"/><stop offset="1" stop-color="#0b3526"/></linearGradient>
+       <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe6" stop-opacity=".55"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></radialGradient>
+       <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b6a43"/><stop offset="1" stop-color="#0f4a2f"/></linearGradient>
+       <pattern id="mow" width="160" height="900" patternUnits="userSpaceOnUse"><rect width="80" height="900" fill="#fff" opacity=".05"/></pattern>
+       <pattern id="crowd" width="18" height="14" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3" fill="#2d5a47"/><circle cx="14" cy="10" r="3" fill="#1f4637"/></pattern>
+       <clipPath id="oval"><ellipse cx="800" cy="980" rx="1150" ry="560"/></clipPath>
+      </defs>
+      <rect width="1600" height="900" fill="url(#sky)"/>
+      <circle cx="170" cy="70" r="330" fill="url(#glow)"/><circle cx="1430" cy="70" r="330" fill="url(#glow)"/>
+      <g fill="#04110c"><rect x="160" y="70" width="10" height="330"/><rect x="1430" y="70" width="10" height="330"/></g>
+      <g fill="#fff8d8"><rect x="110" y="40" width="110" height="44" rx="4"/><rect x="1380" y="40" width="110" height="44" rx="4"/></g>
+      <g fill="#cfd8b0" opacity=".5"><rect x="118" y="48" width="94" height="4"/><rect x="118" y="60" width="94" height="4"/><rect x="118" y="72" width="94" height="4"/><rect x="1388" y="48" width="94" height="4"/><rect x="1388" y="60" width="94" height="4"/><rect x="1388" y="72" width="94" height="4"/></g>
+      <path d="M0 330 Q800 200 1600 330 L1600 520 Q800 400 0 520Z" fill="#0b2a20"/>
+      <path d="M0 330 Q800 200 1600 330 L1600 520 Q800 400 0 520Z" fill="url(#crowd)" opacity=".9"/>
+      <path d="M0 480 Q800 370 1600 480 L1600 560 Q800 450 0 560Z" fill="#123a2c"/>
+      <g clip-path="url(#oval)"><rect y="380" width="1600" height="520" fill="url(#grass)"/><rect y="380" width="1600" height="520" fill="url(#mow)"/></g>
+      <ellipse cx="800" cy="980" rx="1080" ry="500" fill="none" stroke="#eef4ec" stroke-opacity=".35" stroke-width="4"/>
+      <ellipse cx="800" cy="860" rx="560" ry="230" fill="none" stroke="#eef4ec" stroke-opacity=".18" stroke-width="3" stroke-dasharray="14 12"/>
+      <path d="M760 560 L840 560 L880 900 L720 900Z" fill="#c8b07a"/>
+      <path d="M760 560 L840 560 L846 610 L754 610Z" fill="#d8c290"/>
+      <g stroke="#fff" stroke-width="4" opacity=".85"><line x1="750" y1="590" x2="850" y2="590"/><line x1="735" y1="780" x2="865" y2="780"/></g>
+      <g fill="#f4ecd2"><rect x="792" y="560" width="4" height="26"/><rect x="799" y="560" width="4" height="26"/><rect x="806" y="560" width="4" height="26"/></g>
+     </svg>
+     <div class="tag cond"><b>●</b> Replay of real ball-by-ball</div>
+     <div class="card" id="card" role="status" aria-live="polite">
+      <div class="k"><span id="cK">Head to head</span><span id="cO"></span></div>
+      <div class="t" id="cT"></div>
+      <div class="q" id="cQ"></div>
+      <div class="f"><span id="cW"></span><button id="cNext" type="button">Another fact</button></div>
+      <div class="bar"><i id="cBar"></i></div>
+     </div>
+     <div class="bug" id="bug"></div>
+    </div>
+   </div>
+   <div class="under">
+    <div class="pane">
+     <h3>Starters so far</h3>
+     <ul class="hist" id="hist"></ul>
+     <p class="empty" id="histEmpty">Cards appear about every 1.5 overs, and straight away when a new batter or bowler arrives.</p>
+    </div>
+    <div class="pane">
+     <h3>Quick answers</h3>
+     <div class="sugg" id="sugg"></div>
+     <p class="ans" id="ans">Tap a question. Answers come from the match stats, IPL only, and never mention anything after the current ball.</p>
+    </div>
+   </div>
+  </div>
+
+  <div class="pocket">
+   <p class="lbl">Not watching right now</p>
+   <h2>Huddle taps you only when it is worth tuning in</h2>
+   <p class="sub">A drama score watches every ball. Open the alert and you get a 20-second catch-up of what you missed.</p>
+   <div class="ctl">
+    <div class="field"><label id="modeL">Alert me for</label><div class="seg" id="mode" role="group" aria-labelledby="modeL">
+     <button data-m="must" aria-pressed="false">Must-watch</button><button data-m="big" aria-pressed="true">Big moments</button><button data-m="all" aria-pressed="false">Every wicket</button></div></div>
+    <div class="field"><label for="fav">I support</label><select id="fav"></select></div>
+   </div>
+   <div class="phone">
+    <div class="lock" id="lock">
+     <div class="isl"></div>
+     <div class="sb"><span id="sbT">19:30</span><span>5G ▮▮▮</span></div>
+     <div class="clock"><div id="pDate"></div><b id="pTime">19:30</b></div>
+     <div class="la" id="la"></div>
+     <div class="notes" id="notes"></div>
+     <div class="cu" id="cu">
+      <h4 id="cuH">While you were away</h4>
+      <div class="since" id="cuS"></div>
+      <div class="swing" id="cuW"></div>
+      <p class="say" id="cuT"></p>
+      <ul id="cuL"></ul>
+      <div class="who" id="cuWho"></div>
+      <div class="acts"><button id="cuListen" type="button">Listen</button><button class="go" id="cuBack" type="button">Back to lock screen</button></div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <section class="trace">
+  <div class="tracehd">
+   <div><p class="lbl" style="margin:0">Drama trace: the match as Huddle sees it. Click anywhere to jump.</p></div>
+   <div class="key"><span><i style="background:var(--chalk);opacity:.7"></i><span id="kA">Team A</span> win chance (top)</span><span><i style="background:var(--red)"></i>Drama score</span><span><i style="background:var(--gold);border-radius:50%"></i>Alert sent</span></div>
+  </div>
+  <div class="fig" id="fig"><svg id="trace" role="img" aria-label="Win probability and drama score across the match"></svg></div>
+  <div class="ctrls">
+   <button class="play" id="play" type="button" aria-label="Pause">❚❚</button>
+   <div class="seg" id="speed" role="group" aria-label="Replay speed"><button data-s="1" aria-pressed="false">1×</button><button data-s="2" aria-pressed="true">2×</button><button data-s="4" aria-pressed="false">4×</button><button data-s="8" aria-pressed="false">8×</button></div>
+   <button class="btn ghost" data-j="start" type="button">From the start</button>
+   <button class="btn ghost" data-j="break" type="button">Innings break</button>
+   <button class="btn ghost" data-j="late" type="button">Last 6 overs</button>
+   <label class="chk"><input type="checkbox" id="spoil">Show the whole match (spoilers)</label>
+  </div>
+ </section>
+</main>
+
+<section class="how">
+ <div class="wrap">
+  <p class="lbl" style="color:#3d5a4c">How it works</p>
+  <h2>Every number is computed from real ball-by-ball data, never made up.</h2>
+  <p class="sub">Huddle builds a stats pack for each match from Cricsheet's open IPL ball-by-ball data, runs a win-probability model after every delivery, and decides what to say and when to buzz from those numbers.</p>
+  <div class="steps">
+   <div><b class="n" id="hMatches">1,100+</b><h3>Stats pack before the toss</h3><p>Head-to-heads for every batter and bowler pair, records at this ground, death-over strike rates, records against this opponent, season form, milestones within reach, all-time IPL records. Only matches played before this one are used.</p></div>
+   <div><b class="n" id="hRows">250k</b><h3>Win probability and drama</h3><p>Two logistic models (batting first, chasing) trained on every earlier IPL ball state give a win chance after each delivery. Leverage is how far the next ball could swing the game: a six against a wicket. Drama mixes leverage, closeness and recent swings, plus hat-trick balls, milestones and late comebacks.</p></div>
+   <div><b class="n">1 moment</b><h3>The right fact at the right ball</h3><p>Every candidate fact is scored for the moment: who is on strike, who is bowling, the phase, the equation. The best unseen one becomes a card with a question for the room. Alerts fire only when drama crosses the level you chose, and the catch-up is assembled from exactly the balls you missed.</p></div>
+  </div>
+  <footer>Data: <a href="https://cricsheet.org" target="_blank" rel="noopener">Cricsheet</a> IPL ball-by-ball (open data), replayed as if live. Stats are IPL only. Player and team names are used to describe real matches; Huddle is an independent prototype.</footer>
+ </div>
+</section>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = p => Math.round(p * 100);
+const fmt = n => Number(n).toLocaleString('en-IN');
+
+let DATA = null, M = null, B = [], C = [], idx = -1, timer = null, playing = false, speed = 2;
+let mode = 'big', fav = '', spoil = false;
+let seen = new Set(), starters = [], card = null, cardTimer = null, cardShownAt = 0, sinceCard = 0;
+let notes = [], lastSeen = -1, SCH = new Map(), schedAll = [], phoneView = 'lock', lastCatch = null;
+
+/* ---------- helpers on the match ---------- */
+const P = n => (M && M.names[n]) || n;
+const short = t => (M && M.short[t]) || t;
+const lab = x => `${x.ov}.${Math.max(x.lb - 6 * x.ov, 1)}`;
+const overs = lb => `${Math.floor(lb / 6)}.${lb % 6}`;
+const batTeam = x => M.teams[x.inn];
+const bowlTeam = x => M.teams[1 - x.inn];
+const venueShort = () => M.venue.split(',')[0];
+const times = n => n === 0 ? 'never dismissed' : n === 1 ? 'out once' : `out ${n} times`;
+const pl = (n, w, ws) => `${n} ${n === 1 ? w : (ws || w + 's')}`;
+const ballsPhrase = b => b % 6 === 0 && b > 6 ? `${b / 6} overs` : pl(b, 'ball');
+const lastPhrase = b => b === 1 ? 'the last ball' : `the last ${ballsPhrase(b)}`;
+const sr = (r, b) => b ? Math.round(r / b * 100) : 0;
+const econ = (r, b) => b ? (r / b * 6).toFixed(1) : '0.0';
+const nextBall = i => (i + 1 < B.length && B[i + 1].inn === B[i].inn) ? B[i + 1] : null;
+const live = i => !(B[i].inn === 1 && (B[i].need <= 0 || B[i].wk >= 10 || B[i].bl === 0)) && i < B.length - 1;
+
+function prep() {
+  B = M.balls; C = [];
+  let inn = -1, bats, bowls, part, ovRuns = 0, ov = -1;
+  B.forEach((x, i) => {
+    if (x.inn !== inn) { inn = x.inn; bats = {}; bowls = {}; part = { r: 0, b: 0 }; ov = -1; }
+    if (x.ov !== ov) { ov = x.ov; ovRuns = 0; }
+    const bt = bats[x.bat] = bats[x.bat] || { r: 0, b: 0, f4: 0, f6: 0 };
+    bats[x.ns] = bats[x.ns] || { r: 0, b: 0, f4: 0, f6: 0 };
+    bt.r += x.rb; if (!x.wd) bt.b++; if (x.rb === 4) bt.f4++; if (x.rb === 6) bt.f6++;
+    const bw = bowls[x.bowl] = bowls[x.bowl] || { b: 0, r: 0, w: 0 };
+    if (!x.wd && !x.nb) bw.b++; bw.r += x.r - (x.by || 0);
+    const outs = [];
+    (x.w || []).forEach(z => { if (z.bw) bw.w++; outs.push(z.out); });
+    part.r += x.r; if (!x.wd) part.b++; ovRuns += x.r;
+    const snap = {}; for (const k in bats) snap[k] = { ...bats[k], out: !!bats[k].out };
+    outs.forEach(o => { if (bats[o]) bats[o].out = true; if (snap[o]) snap[o].out = true; });
+    const bsnap = {}; for (const k in bowls) bsnap[k] = { ...bowls[k] };
+    C.push({ bats: snap, bowls: bsnap, part: { ...part }, ovRuns, outs });
+    if (outs.length) part = { r: 0, b: 0 };
+  });
+}
+
+/* ---------- fact engine: candidates for the moment after ball i ---------- */
+function facts(i) {
+  const x = B[i], nb = nextBall(i) || x, st = M.stats, out = [];
+  const S = nb.bat, BW = nb.bowl, bt = batTeam(nb), bwt = bowlTeam(nb), c = C[i];
+  const add = (id, kind, label, text, ask, score, src) => out.push({ id, kind, label, text, ask, score, src: src || 'hist', i });
+  const sb = st.bat[S], sw = st.bowl[BW];
+  const liveBat = c.bats[S] || { r: 0, b: 0, f4: 0, f6: 0 };
+  const h = st.h2h[S + '|' + BW];
+  if (h && h.balls >= 6) {
+    const s = sr(h.runs, h.balls);
+    add('h2h' + S + BW, 'h2h', 'Head to head', `${P(S)} against ${P(BW)} in the IPL: ${h.runs} runs off ${h.balls} balls, ${times(h.outs)}${h.f6 ? `, ${pl(h.f6, 'six', 'sixes')}` : ''}.`,
+      h.outs >= 2 ? `Does ${P(BW)} have ${P(S)}'s number?` : s >= 160 ? `Should ${short(bwt)} take ${P(BW)} off now?` : `Who wins this battle tonight?`,
+      62 + Math.min(h.balls, 60) / 5 + (h.outs >= 2 ? 14 : 0) + (s >= 170 || s <= 100 ? 10 : 0));
+  } else if (!h && sb && sb.all.balls >= 60 && sw && sw.all.balls >= 120) {
+    add('new' + S + BW, 'h2h', 'First meeting', `${P(S)} has never faced ${P(BW)} in an IPL match before tonight.`, `Who has the edge first time up?`, 46);
+  }
+  if (sb) {
+    const v = sb.venue, a = sb.all;
+    if (v.inns >= 2) { const s = sr(v.runs, v.balls), av = v.outs ? Math.round(v.runs / v.outs) : v.runs;
+      add('bv' + S, 'venue', 'At this ground', `${P(S)} at ${venueShort()}: ${v.runs} runs in ${v.inns} innings, strike rate ${s}${v.hs >= 50 ? `, best of ${v.hs}` : ''}.`,
+        s >= 150 || av >= 40 ? `Is this ${P(S)}'s favourite ground?` : `Why does ${P(S)} find it harder here?`, 48 + (s >= 160 || av >= 40 ? 14 : 0) + (v.inns >= 5 ? 5 : 0)); }
+    else if (v.inns === 0 && a.inns >= 10) add('bv0' + S, 'venue', 'At this ground', `${P(S)} has never batted in an IPL game at ${venueShort()}, after ${a.inns} innings elsewhere.`, `Does a new ground matter at this level?`, 38);
+    if (nb.ov >= 15 && sb.death.balls >= 30) { const s = sr(sb.death.runs, sb.death.balls);
+      add('bd' + S, 'death', 'Death overs', `In overs 16 to 20, ${P(S)} strikes at ${s} in the IPL, with ${pl(sb.death.f6, 'six', 'sixes')} in ${sb.death.balls} balls.`,
+        nb.inn === 1 ? `Can ${short(bt)} get ${Math.max(x.need, 0)} from here?` : `What will ${short(bt)} finish on?`, 55 + (s >= 170 ? 15 : 0)); }
+    const tot = a.runs + liveBat.r, m = Math.ceil((tot + 1) / 500) * 500, k = m - tot;
+    if (tot >= 900 && k <= 25 && !liveBat.out) add('ms' + S + m, 'milestone', 'Milestone watch', `${P(S)} is ${pl(k, 'run')} away from ${fmt(m)} IPL runs.`, `Does ${P(S)} get there tonight?`, 66 + (k <= 10 ? 10 : 0));
+    const t6 = a.f6 + liveBat.f6, m6 = Math.ceil((t6 + 1) / 50) * 50;
+    if (t6 >= 40 && m6 - t6 <= 2) add('m6' + S + m6, 'milestone', 'Milestone watch', `${P(S)} has ${t6} IPL sixes. ${m6 - t6} more makes ${m6}.`, `Next one this over?`, 60);
+    const se = sb.season;
+    if (se.inns >= 2) add('se' + S, 'form', 'This season', `${P(S)} this season before tonight: ${se.runs} runs in ${se.inns} innings at a strike rate of ${sr(se.runs, se.balls)}.`, se.runs / se.inns >= 35 ? `Best batter of the season so far?` : `Is tonight the turnaround?`, 42 + (se.runs / se.inns >= 40 ? 10 : 0));
+    const ch = sb.chase;
+    if (nb.inn === 1 && ch.inns >= 8 && ch.outs) add('ch' + S, 'form', 'Chasing', `Chasing in the IPL, ${P(S)} averages ${Math.round(ch.runs / ch.outs)} at a strike rate of ${sr(ch.runs, ch.balls)} (${ch.inns} innings).`, `Who would you want batting in a chase?`, 46);
+    const o = sb.opp;
+    if (o.inns >= 3) add('bo' + S, 'opp', 'Against this team', `${P(S)} against ${bwt}: ${o.runs} runs in ${o.inns} innings, best of ${o.hs}.`, `Does ${P(S)} save the best for ${short(bwt)}?`, 44 + (o.runs / o.inns >= 35 ? 12 : 0));
+  }
+  if (sw) {
+    const v = sw.venue;
+    if (v.balls >= 24) add('wv' + BW, 'venue', 'At this ground', `${P(BW)} at ${venueShort()}: ${pl(v.wkts, 'wicket')} in ${pl(v.inns, 'game')}, going at ${econ(v.runs, v.balls)} an over.`, `Is this a bowler's ground tonight?`, 44 + (v.wkts / Math.max(v.inns, 1) >= 1.5 ? 10 : 0));
+    if (nb.ov >= 15 && sw.death.balls >= 60) { const e = +econ(sw.death.runs, sw.death.balls);
+      add('wd' + BW, 'death', 'Death overs', `${P(BW)} at the death in the IPL: ${e} an over and ${pl(sw.death.wkts, 'wicket')} in ${overs(sw.death.balls)} overs.`, `Right bowler for this over?`, 52 + (e <= 8.5 ? 14 : 0) + (e >= 11 ? 8 : 0)); }
+    const liveB = c.bowls[BW] || { w: 0 }, tw = sw.all.wkts + liveB.w, mw = Math.ceil((tw + 1) / 25) * 25;
+    if (tw >= 20 && mw - tw <= 2) add('mw' + BW + mw, 'milestone', 'Milestone watch', `${P(BW)} is ${pl(mw - tw, 'wicket')} away from ${mw} in the IPL.`, `Who will it be?`, 64);
+    const o = sw.opp;
+    if (o.balls >= 48) add('wo' + BW, 'opp', 'Against this team', `${P(BW)} against ${bt}: ${pl(o.wkts, 'wicket')} at ${econ(o.runs, o.balls)} an over.`, `Danger man for ${short(bt)}?`, 42 + (o.wkts >= 8 ? 10 : 0));
+  }
+  if (x.inn === 1 && x.hist && x.hist[0] >= 20 && live(i)) {
+    const [n, w] = x.hist, r = w / n;
+    add('hs' + i, 'odds', 'From this position', `Before tonight, ${n} IPL chases needed ${x.need} or more off ${lastPhrase(x.bl)}. ${w === 0 ? 'None of them won.' : `${w} won.`}`,
+      r <= .1 ? `Is this one different?` : `Who's calling it now?`, 58 + (r <= .08 || r >= .6 ? 18 : 0) + (x.bl <= 12 ? 10 : 0));
+  }
+  const tgt = M.target, era = st.era.filter(e => e[0] + 1 >= tgt), won = era.filter(e => !e[1]).length;
+  if ((x.inn === 0 && x.lb >= 114) || (x.inn === 1 && x.lb <= 12)) {
+    if (era.length >= 5) add('era' + tgt, 'odds', 'The target', `Since 2018, IPL teams chasing ${tgt} or more have won ${won} of ${era.length}.`, `${short(M.teams[1])} fans, nervous?`, 64, 'hist');
+    const hc = st.venue.hichase; if (hc.runs) add('hc', 'venue', 'At this ground', `Highest target chased at ${venueShort()} before tonight: ${hc.runs}, by ${hc.team} in ${hc.year}.`, `Is ${tgt} gettable here?`, 56);
+  }
+  if (x.inn === 0 && x.ov >= 2 && x.ov <= 9 && st.venue.firsts.length >= 5) {
+    const f = st.venue.firsts.slice(-12), avg = Math.round(f.reduce((a, e) => a + e[0], 0) / f.length);
+    add('par', 'venue', 'At this ground', `Average first-innings score in the last ${f.length} IPL games at ${venueShort()}: ${avg}.`, `What's par tonight?`, 47);
+  }
+  const th = st.th;
+  if (x.inn === 0 && x.ov <= 3 && th.n) add('th', 'teams', 'Rivalry', `${M.teams[0]} against ${M.teams[1]} in the IPL before tonight: ${th.w[M.teams[0]]} wins to ${th.w[M.teams[1]]}${th.last ? `. Last time, ${short(th.last.winner)} won in ${th.last.year}` : ''}.`, `Who's got the bragging rights in this room?`, 50);
+  const rec = st.rec;
+  if (c.ovRuns >= 20 && nextBall(i) && nextBall(i).ov === x.ov) add('ov' + x.inn + x.ov, 'record', 'Record watch', `${c.ovRuns} off this over so far. The most in one IPL over on record is ${rec.over.runs}, ${rec.over.batter} off ${rec.over.bowler} in ${rec.over.year}.`, `How expensive does this over get?`, 80);
+  if ((x.tags || []).includes('hattrick')) add('ht' + x.bowl + x.wk, 'record', 'Hat-trick ball', `${P(x.bowl)} has two in two. Ball-by-ball records show ${rec.hattricks} IPL hat-tricks before tonight; the last was ${rec.lasthat.bowler} in ${rec.lasthat.year}.`, `Who do you want on strike for this ball?`, 96, 'hist');
+  if ((x.tags || []).includes('hattrick_done')) {
+    const vic = []; for (let k = i; k >= 0 && vic.length < 3; k--) { const y = B[k]; if (y.inn !== x.inn) break; if (y.bowl === x.bowl && y.w && y.w.some(z => z.bw)) vic.unshift(P(y.w.find(z => z.bw).out)); }
+    add('htd' + x.bowl, 'record', 'Hat-trick!', `${P(x.bowl)} has a hat-trick: ${vic.join(', ')}. Ball-by-ball records show only ${rec.hattricks} IPL hat-tricks before tonight.`, `Best over you have ever watched live?`, 97, 'hist');
+  }
+  if (x.inn === 1 && x.lb >= 114 && x.lb <= 117 && x.need >= 12 && live(i)) add('lo', 'record', 'Record watch', `Most ever scored to win in the final over of an IPL chase: ${rec.lastover.need} needed, by ${rec.lastover.team} in ${rec.lastover.year}. Tonight: ${x.need} off ${ballsPhrase(x.bl)}.`, `Anyone still believe?`, 92);
+  const me = c.bats[x.bat], prev = i > 0 && B[i - 1].inn === x.inn ? (C[i - 1].bats[x.bat] || { r: 0 }).r : 0;
+  if (me && me.r >= 50 && prev < 50 && me.b <= 22) add('ff' + x.bat, 'record', 'Fast fifty', `${P(x.bat)} reached 50 off ${me.b} balls. The fastest IPL fifty before tonight took ${rec.fifty.balls}, by ${rec.fifty.batter} in ${rec.fifty.year}.`, `Best knock you've seen live?`, 86, 'live');
+  if (me && me.f6 >= 6) add('s6' + x.bat + me.f6, 'record', 'Six count', `${P(x.bat)} has ${me.f6} sixes tonight. The IPL record for one innings is ${rec.sixes_inn.n}, by ${rec.sixes_inn.batter} in ${rec.sixes_inn.year}.`, `How many more?`, 66 + me.f6, 'live');
+  if (c.part.r >= 50 && !c.outs.length) { const t = Math.floor(c.part.r / 50) * 50;
+    add('pt' + x.inn + x.wk + t, 'live', 'Partnership', `${P(x.bat)} and ${P(x.ns)} have added ${c.part.r} off ${c.part.b} balls together.`, `Who breaks this partnership, and how?`, 47, 'live'); }
+  return out;
+}
+
+function pickFact(i, boost) {
+  const all = facts(i).filter(f => !seen.has(f.id));
+  const lastKind = starters[0] && starters[0].kind;
+  all.forEach(f => { if (f.kind === lastKind) f.score -= 12; if (boost && boost(f)) f.score += 18; });
+  all.sort((a, b) => b.score - a.score);
+  return all[0] && all[0].score >= 40 ? all[0] : null;
+}
+
+/* ---------- card display ---------- */
+function showCard(f, keepTimer) {
+  card = f; const el = $('#card');
+  $('#cK').textContent = f.label; $('#cO').textContent = `after ${lab(B[f.i])}`;
+  $('#cT').textContent = f.text; $('#cQ').textContent = f.ask;
+  $('#cW').textContent = f.src === 'live' ? 'From this match' : `IPL data, ${M.model.matches} earlier matches`;
+  if (!keepTimer) {
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    cardShownAt = Date.now(); clearTimeout(cardTimer);
+    cardTimer = setTimeout(hideCard, 13000);
+  }
+}
+function hideCard() { if (!playing) { clearTimeout(cardTimer); cardTimer = setTimeout(hideCard, 3000); return; } $('#card').classList.remove('show'); }
+function pushCard(f) {
+  seen.add(f.id); f.by = 'Huddle'; starters.unshift(f); starters = starters.slice(0, 12); sinceCard = 0;
+  showCard(f); renderHist();
+}
+function renderHist() {
+  $('#histEmpty').hidden = starters.length > 0;
+  $('#hist').innerHTML = starters.map(f => `<li>${esc(f.text)}<small>${esc(f.label)} · after ${esc(lab(B[f.i]))}</small></li>`).join('');
+}
+function maybeCard(i) {
+  const x = B[i], nb = nextBall(i);
+  if (!(x.wd || x.nb)) sinceCard++;
+  const special = (x.tags || []).includes('hattrick') || (x.inn === 1 && x.lb >= 114 && x.lb <= 117 && x.need >= 12 && !seen.has('lo')) || (x.tags || []).includes('hattrick_done') || (C[i].ovRuns >= 20);
+  const arrival = nb && (C[i].outs.length || nb.bowl !== x.bowl);
+  const gap = Date.now() - cardShownAt;
+  let f = null;
+  if (special) f = pickFact(i, g => g.kind === 'record');
+  else if (arrival && sinceCard >= 3) f = pickFact(i, g => g.kind === 'h2h' || (C[i].outs.length && (g.id.startsWith('bv') || g.id.startsWith('bo'))));
+  else if (sinceCard >= 9) f = pickFact(i);
+  if (f && (special ? f.score >= 80 : gap > 4000)) pushCard(f);
+  else if (i >= B.length - 1) { /* match over */ }
+}
+
+/* ---------- alerts ---------- */
+function buildSchedule() {
+  const th = { must: 80, big: 65, all: 50 }[mode]; const out = []; let last = -99, lastDr = 0;
+  B.forEach((x, i) => {
+    const tags = x.tags || [], special = tags.includes('hattrick') || tags.includes('comeback');
+    let kind = null;
+    if (i === B.length - 1) kind = 'result';
+    else if (x.inn === 0 && nextBall(i) === null) { if (mode !== 'must') kind = 'break'; }
+    else if (special && i - last >= 2) kind = tags.includes('hattrick') ? 'hattrick' : 'comeback';
+    else if (live(i) && x.dr >= th && (i - last >= 12 || x.dr >= lastDr + 15)) kind = (tags.includes('finale') ? 'finale' : 'hot');
+    else if (mode === 'all' && x.w && live(i)) kind = 'wicket';
+    if (kind) { out.push({ i, kind }); if (kind !== 'break' && kind !== 'result') { last = i; lastDr = x.dr; } }
+  });
+  schedAll = out; SCH = new Map(out.map(a => [a.i, a.kind]));
+}
+function alertCopy(i, kind) {
+  const x = B[i], nb = nextBall(i) || x, c = C[i], s = c.bats[nb.bat] || { r: 0, b: 0 }, st = M.stats;
+  const yours = t => t === fav ? `your ${short(t)}` : short(t);
+  const chase = x.inn === 1, need = x.need, eq = chase ? `${need} off ${ballsPhrase(x.bl)}` : '';
+  const h = st.h2h[nb.bat + '|' + nb.bowl];
+  const hist = x.hist && x.hist[0] >= 20 ? `Before tonight, ${x.hist[1]} of ${x.hist[0]} IPL teams won from here.` : '';
+  const h2h = h && h.balls >= 6 ? `${P(nb.bat)} vs ${P(nb.bowl)}: ${h.runs} off ${h.balls}, ${times(h.outs)}.` : '';
+  const strike = `${P(nb.bat)} ${s.r}* (${s.b}) facing ${P(nb.bowl)}.`;
+  switch (kind) {
+    case 'hattrick': return { t: `Hat-trick ball! ${P(x.bowl)} has two in two`, b: `${yours(batTeam(x))} ${x.s}/${x.wk}${chase ? `, need ${eq}` : ''}. ${st.rec.hattricks} IPL hat-tricks on record. Tune in now.` };
+    case 'comeback': return { t: `${eq}. Still on?`, b: `${P(x.bat)} just went big three balls running. ${hist || strike}` };
+    case 'finale': return { t: x.bl <= 6 ? `Last over: ${eq}` : `Down to the wire: ${eq}`, b: `${strike} ${h2h || hist}` };
+    case 'wicket': { const z = x.w[0]; return { t: `Wicket: ${P(z.out)} ${z.kind === 'run out' ? 'run out' : 'out, ' + z.kind}`, b: `${yours(batTeam(x))} ${x.s}/${x.wk} (${overs(x.lb)})${chase ? `, need ${eq}` : ''}.` }; }
+    case 'break': { const era = st.era.filter(e => e[0] + 1 >= M.target), w = era.filter(e => !e[1]).length;
+      return { t: `Innings break: ${short(M.teams[1])} need ${M.target}`, b: `${short(M.teams[0])} made ${x.s}/${x.wk}. Since 2018, chases of ${M.target}+ worked ${w} of ${era.length} times.` }; }
+    case 'result': { const r = M.result, by = r.by.runs ? pl(r.by.runs, 'run') : pl(r.by.wickets, 'wicket');
+      return { t: `${r.winner} win by ${by}`, b: `${M.pom.length ? `Player of the match: ${M.pom[0]}. ` : ''}Tap for the 20-second catch-up.` }; }
+    default: return chase
+      ? { t: `Tune in: ${eq}, ${10 - x.wk} wickets left`, b: `${strike} ${h2h || hist}` }
+      : { t: `Momentum swing: ${short(batTeam(x))} ${x.s}/${x.wk}`, b: `${strike} ${h2h}` };
+  }
+}
+function maybeAlert(i) {
+  const kind = SCH.get(i); if (!kind) return;
+  const c = alertCopy(i, kind); const n = { i, kind, t: c.t, b: c.b, at: clock(i), by: 'Huddle' };
+  notes.unshift(n); renderPhone();
+}
+
+/* ---------- catch-up ---------- */
+function catchup(from, to) {
+  const xs = []; for (let k = Math.max(from + 1, 0); k <= to; k++) xs.push(k);
+  if (!xs.length) return null;
+  const legal = xs.filter(k => !(B[k].wd || B[k].nb)).length;
+  const items = [], end = B[to];
+  let sixes = 0, fours = 0;
+  xs.forEach(k => {
+    const x = B[k]; if (x.rb === 6) sixes++; if (x.rb === 4) fours++;
+    (x.w || []).forEach(z => items.push({ k, s: `${lab(x)}  ${P(z.out)} ${z.kind === 'run out' ? 'run out' : z.kind === 'caught and bowled' ? 'c&b ' + P(x.bowl) : z.kind + ', ' + P(x.bowl)}` }));
+    if ((x.tags || []).includes('hattrick_done')) items.push({ k, s: `${lab(x)}  HAT-TRICK for ${P(x.bowl)}` });
+    const me = C[k].bats[x.bat], pv = k > 0 && B[k - 1].inn === x.inn ? (C[k - 1].bats[x.bat] || { r: 0 }).r : 0;
+    if (me && me.r >= 50 && pv < 50) items.push({ k, s: `${lab(x)}  Fifty for ${P(x.bat)} (${me.b} balls)` });
+    if (me && me.r >= 100 && pv < 100) items.push({ k, s: `${lab(x)}  Hundred for ${P(x.bat)}` });
+  });
+  items.sort((a, b) => a.k - b.k);
+  const team = fav || M.teams[1], tA = team === M.teams[0];
+  const p0 = from >= 0 ? B[from].wp : (B[0].wp), p1 = end.wp;
+  const f = v => pct(tA ? v : 1 - v);
+  const parts = [];
+  const start = from >= 0 ? B[from] : null;
+  if (start && start.inn === 0 && end.inn === 1) parts.push(`${short(M.teams[0])} finished on ${M.target - 1}.`);
+  const six = sixes ? ` with ${pl(sixes, 'six', 'sixes')} along the way` : '';
+  if (start && start.inn === end.inn) parts.push(`${short(batTeam(end))} went from ${start.s}/${start.wk} to ${end.s}/${end.wk}${six}.`);
+  else parts.push(`${short(batTeam(end))} ${to >= B.length - 1 ? 'finished on' : 'are'} ${end.s}/${end.wk}${end.inn ? ` chasing ${M.target}` : ` after ${overs(end.lb)} overs`}${six}.`);
+  const wk = items.filter(t => !/Fifty|Hundred|HAT/.test(t.s)).length;
+  if (wk) parts.push(`${pl(wk, 'wicket')} fell.`);
+  const ht = items.find(t => /HAT/.test(t.s)); if (ht) parts.push(ht.s.replace(/^\S+\s+/, '') + '!');
+  if (to < B.length - 1) parts.push(`Win chance for ${short(team)}: ${f(p0)}% to ${f(p1)}%.`);
+  if (to >= B.length - 1) { const r = M.result; parts.push(`${r.winner} won by ${r.by.runs ? pl(r.by.runs, 'run') : pl(r.by.wickets, 'wicket')}.`); }
+  else if (end.inn === 1) { const nb = nextBall(to) || end, s = C[to].bats[nb.bat] || { r: 0, b: 0 }; parts.push(`Now: ${end.need} needed off ${ballsPhrase(end.bl)}, ${P(nb.bat)} on ${s.r}.`); }
+  return { text: parts.join(' '), items: items.slice(-6), legal, p0: f(p0), p1: f(p1), team, from, to };
+}
+function openCatch() {
+  const cu = catchup(lastSeen, idx);
+  phoneView = 'catch'; const el = $('#cu'); el.classList.add('show');
+  if (!cu) { $('#cuH').textContent = 'You are up to date'; $('#cuS').textContent = ''; $('#cuT').textContent = 'Nothing new since you last looked.'; $('#cuL').innerHTML = ''; $('#cuW').innerHTML = ''; $('#cuWho').textContent = ''; return; }
+  lastCatch = cu;
+  $('#cuH').textContent = idx >= B.length - 1 ? 'Full time' : 'While you were away';
+  $('#cuS').textContent = `${pl(Math.floor(cu.legal / 6), 'over')}${cu.legal % 6 ? ` and ${pl(cu.legal % 6, 'ball')}` : ''} since you last looked · now ${lab(B[idx])}`;
+  $('#cuW').innerHTML = `<span>${esc(short(cu.team))} ${cu.p0}%</span><i></i><span>${cu.p1}%</span>`;
+  $('#cuT').textContent = cu.text; $('#cuWho').textContent = 'Built from the balls you missed';
+  $('#cuL').innerHTML = cu.items.map(t => `<li>${esc(t.s)}</li>`).join('');
+  lastSeen = idx; notes.forEach(n => n.read = true); renderPhone();
+
+}
+function listen() {
+  const text = $('#cuT').textContent; if (!text || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+}
+
+/* ---------- Quick answers (from the stats pack, nothing after the current ball) ---------- */
+const QUICK = [['edge', 'Who has the edge in this battle?'], ['rare', 'How rare is this situation?'], ['ground', 'Who does well at this ground?'], ['form', "Who's in form this season?"]];
+function quick(kind) {
+  const x = B[idx], nb = nextBall(idx) || x, st = M.stats, here = Object.keys(M.names);
+  if (kind === 'edge') {
+    const h = st.h2h[nb.bat + '|' + nb.bowl];
+    if (!h || !h.balls) return `${P(nb.bat)} and ${P(nb.bowl)} had never met in an IPL match before tonight. First-time contest.`;
+    const s = sr(h.runs, h.balls), v = h.outs >= 2 || s < 110 ? `Edge: ${P(nb.bowl)}.` : s >= 150 ? `Edge: ${P(nb.bat)}.` : 'Pretty even.';
+    return `${P(nb.bat)} against ${P(nb.bowl)} in the IPL before tonight: ${h.runs} runs off ${h.balls} balls (strike rate ${s}), ${times(h.outs)}, ${h.dots} dot balls. ${v}`;
+  }
+  if (kind === 'rare') {
+    const w = pct(x.inn ? 1 - x.wp : x.wp), t = short(batTeam(x));
+    if (x.inn === 0) return `${t} are ${x.s}/${x.wk} after ${overs(x.lb)} overs, batting first. Huddle's model gives them a ${w}% chance of winning from here.`;
+    if (x.hist && x.hist[0] >= 20) return `Before tonight, ${x.hist[0]} IPL chases needed ${x.need} or more off ${lastPhrase(x.bl)}. ${x.hist[1] === 0 ? 'None' : x.hist[1]} won. Huddle's model: ${w}% for ${t}.`;
+    const era = st.era.filter(e => e[0] + 1 >= M.target);
+    return `Since 2018, IPL teams chasing ${M.target} or more won ${era.filter(e => !e[1]).length} of ${era.length}. Right now ${t} need ${x.need} off ${x.bl}; Huddle's model gives them ${w}%.`;
+  }
+  if (kind === 'ground') {
+    const bats = here.filter(k => st.bat[k] && st.bat[k].venue.inns >= 2).map(k => [k, st.bat[k].venue]).sort((a, b) => b[1].runs - a[1].runs).slice(0, 3);
+    const bowls = here.filter(k => st.bowl[k] && st.bowl[k].venue.balls >= 24).map(k => [k, st.bowl[k].venue]).sort((a, b) => b[1].wkts - a[1].wkts).slice(0, 2);
+    if (!bats.length && !bowls.length) return `Hardly anyone in this game has an IPL record at ${venueShort()} yet.`;
+    return `At ${venueShort()} before tonight. Batting: ${bats.map(([k, v]) => `${P(k)} ${v.runs} runs in ${v.inns} innings (SR ${sr(v.runs, v.balls)})`).join('; ') || 'no one with 2+ innings'}. Bowling: ${bowls.map(([k, v]) => `${P(k)} ${v.wkts} wickets at ${econ(v.runs, v.balls)} an over`).join('; ') || 'no one with 4+ overs'}.`;
+  }
+  const bats = here.filter(k => st.bat[k] && st.bat[k].season.inns >= 2).map(k => [k, st.bat[k].season]).sort((a, b) => b[1].runs - a[1].runs).slice(0, 3);
+  const bowls = here.filter(k => st.bowl[k] && st.bowl[k].season.balls >= 24).map(k => [k, st.bowl[k].season]).sort((a, b) => b[1].wkts - a[1].wkts).slice(0, 2);
+  if (!bats.length && !bowls.length) return `It's early in the ${M.season} season, so there is no form guide yet.`;
+  return `${M.season} season before tonight. Top runs: ${bats.map(([k, v]) => `${P(k)} ${v.runs} in ${v.inns} innings`).join('; ') || 'none yet'}. Top wickets: ${bowls.map(([k, v]) => `${P(k)} ${v.wkts}`).join('; ') || 'none yet'}.`;
+}
+
+/* ---------- rendering ---------- */
+function clock(i) {
+  const x = B[i]; const lb0 = B.filter(b => b.inn === 0).slice(-1)[0].lb;
+  const mins = 19 * 60 + 30 + (x.inn === 0 ? x.lb : lb0 + x.lb) * 0.82 + (x.inn ? 20 : 0);
+  return `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(Math.floor(mins % 60)).padStart(2, '0')}`;
+}
+function renderBug() {
+  const x = B[idx], c = C[idx], nb = nextBall(idx) || x, t = batTeam(x);
+  const bats = [x.bat, x.ns].map(k => ({ k, ...(c.bats[k] || { r: 0, b: 0 }) }));
+  const bw = c.bowls[x.bowl] || { b: 0, r: 0, w: 0 };
+  const thisOver = []; for (let k = idx; k >= 0 && B[k].ov === x.ov && B[k].inn === x.inn; k--) thisOver.unshift(B[k]);
+  const chip = b => b.w ? '<i class="bw">W</i>' : b.wd ? `<i>${b.r}wd</i>` : b.nb ? `<i>${b.r}nb</i>` : `<i class="${b.rb === 4 ? 'b4' : b.rb === 6 ? 'b6' : ''}">${b.r}</i>`;
+  const over = idx === B.length - 1;
+  const eq = over ? `${esc(M.result.winner)} won by ${M.result.by.runs ? pl(M.result.by.runs, 'run') : pl(M.result.by.wickets, 'wicket')}`
+    : x.inn === 1 ? `Need ${x.need} off ${x.bl}` : nextBall(idx) ? `Run rate ${(x.s / Math.max(x.lb, 1) * 6).toFixed(2)}` : `Target ${M.target}`;
+  $('#bug').innerHTML = `<div class="tm">${esc(short(t))}</div>
+   <div class="sc num"><b>${x.s}/${x.wk}</b><span>${overs(x.lb)} ov${x.inn ? ` · target ${M.target}` : ''}</span></div>
+   <div class="bt">${bats.map((b, j) => `<div class="row ${b.out ? 'out' : ''}"><span>${esc(P(b.k))}${j === 0 && !b.out ? '*' : ''}</span><span class="num">${b.r} (${b.b})</span></div>`).join('')}</div>
+   <div class="bw"><div class="row"><span>${esc(P(x.bowl))}</span><span class="num">${bw.w}-${bw.r} (${overs(bw.b)})</span></div><div class="balls">${thisOver.map(chip).join('')}</div></div>
+   <div class="eq"><span>${eq}</span><span class="num">${esc(short(M.teams[0]))} ${pct(x.wp)}%</span><span class="wpbar"><i style="width:${pct(x.wp)}%"></i></span><span class="num">${100 - pct(x.wp)}% ${esc(short(M.teams[1]))}</span></div>`;
+}
+function dramaWord(d) { return d >= 80 ? 'Must-watch' : d >= 65 ? 'Big moment' : d >= 50 ? 'Heating up' : 'Calm'; }
+function renderPhone() {
+  const x = B[idx], t = clock(idx);
+  $('#pTime').textContent = t; $('#sbT').textContent = t;
+  const [y, m, d] = M.date.split('-').map(Number);
+  $('#pDate').textContent = new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const over = idx === B.length - 1;
+  $('#la').innerHTML = `<div class="r1"><span>${esc(short(M.teams[0]))} ${x.inn === 0 ? `${x.s}/${x.wk}` : M.target - 1}${x.inn ? ` · ${esc(short(M.teams[1]))} ${x.s}/${x.wk}` : ''}</span><span class="num">${over ? 'Final' : overs(x.lb) + ' ov'}</span></div>
+    <div class="meter"><span>Drama</span><span class="m"><i style="width:${over ? 0 : x.dr}%"></i></span><b class="num">${over ? '–' : x.dr}</b></div>
+    <div class="meter" style="margin-top:2px;color:#cfe0d6">${over ? 'Match over' : esc(dramaWord(x.dr)) + (x.inn ? ` · ${x.need} off ${x.bl}` : '')}</div>`;
+  const list = notes.map((n, j) => `<button class="note ${n.read ? 'old' : ''}" data-n="${j}" type="button"><div class="h"><b>Huddle</b><span>${esc(n.at)}</span></div><div class="tt">${esc(n.t)}</div><div class="bd">${esc(n.b)}</div></button>`).join('');
+  const quiet = `<p class="quiet">${notes.length ? 'Tap any alert for your catch-up.' : `Quiet so far. Huddle will not buzz until it is worth it (${mode === 'must' ? 'must-watch only' : mode === 'big' ? 'big moments' : 'every wicket'}).`}</p>`;
+  $('#notes').innerHTML = list + quiet;
+}
+function drawTrace() {
+  const s = $('#trace'), W = s.clientWidth, H = s.clientHeight; if (!W || !B.length) return;
+  const n = B.length, gapB = 8, L = 44, R = 12, top = 18, wormH = (H - top - 26) * .58, barTop = top + wormH + 8, barH = H - barTop - 22;
+  const step = (W - L - R) / (n + gapB), X = i => L + (i + (B[i].inn ? gapB : 0)) * step;
+  const upto = spoil ? n - 1 : idx, mid = top + wormH / 2, Y = p => top + (1 - p) * wormH;
+  let d = '', area = '';
+  for (let i = 0; i <= upto; i++) { const px = X(i).toFixed(1), py = Y(B[i].wp).toFixed(1); d += (i ? 'L' : 'M') + px + ' ' + py; }
+  if (upto >= 0) area = `${d}L${X(upto).toFixed(1)} ${mid}L${X(0).toFixed(1)} ${mid}Z`;
+  let bars = '';
+  for (let i = 0; i <= upto; i++) { const v = B[i].dr / 100, h = Math.max(1, v * barH); bars += `<rect x="${X(i).toFixed(1)}" y="${(barTop + barH - h).toFixed(1)}" width="${Math.max(1, step - .5).toFixed(2)}" height="${h.toFixed(1)}" fill="var(--red)" opacity="${(.25 + .75 * v).toFixed(2)}"/>`; }
+  const pins = schedAll.filter(a => a.i <= upto && a.kind !== 'break').map(a => `<line x1="${X(a.i)}" x2="${X(a.i)}" y1="${top - 4}" y2="${barTop + barH}" stroke="var(--gold)" stroke-opacity=".28"/><circle cx="${X(a.i)}" cy="${top - 6}" r="5" fill="var(--gold)"/>`).join('');
+  let ticks = '';
+  [0, 1].forEach(inn => [5, 10, 15].forEach(o => { if (W < 520 && o !== 10) return; const k = B.findIndex(b => b.inn === inn && b.ov === o); if (k >= 0) ticks += `<text x="${X(k)}" y="${H - 6}" text-anchor="middle">${o}</text>`; }));
+  const i1 = B.findIndex(b => b.inn === 1);
+  const lbl = `<text x="${X(0)}" y="${H - 6}">${W < 520 ? '1st' : '1st inns · ' + esc(short(M.teams[0]))}</text><text x="${X(i1)}" y="${H - 6}">${W < 520 ? 'Chase' : 'Chase · ' + esc(short(M.teams[1]))}</text>`;
+  const yl = `<text x="6" y="${top + 10}">${esc(short(M.teams[0]))}</text><text x="6" y="${top + wormH}">${esc(short(M.teams[1]))}</text><text x="6" y="${barTop + barH}">drama</text>`;
+  const ph = idx >= 0 ? `<line x1="${X(idx)}" x2="${X(idx)}" y1="${top - 12}" y2="${barTop + barH}" stroke="var(--chalk)" stroke-width="2"/>` : '';
+  s.innerHTML = `<defs><clipPath id="cTop"><rect x="0" y="0" width="${W}" height="${mid}"/></clipPath><clipPath id="cBot"><rect x="0" y="${mid}" width="${W}" height="${H}"/></clipPath></defs>
+    <line x1="${L}" x2="${W - R}" y1="${mid}" y2="${mid}" stroke="var(--line)" stroke-dasharray="4 4"/>
+    <path d="${area}" fill="var(--chalk)" opacity=".22" clip-path="url(#cTop)"/><path d="${area}" fill="var(--gold)" opacity=".28" clip-path="url(#cBot)"/>
+    <path d="${d}" fill="none" stroke="var(--chalk)" stroke-width="2"/>${bars}${pins}${ticks}${lbl}${yl}${ph}`;
+  s._X = X; s._n = n;
+}
+function render() { renderBug(); renderPhone(); drawTrace(); }
+
+/* ---------- playback ---------- */
+function tick() { if (idx >= B.length - 1) { pause(); return; } idx++; maybeCard(idx); maybeAlert(idx); render(); schedule(); }
+function schedule() { clearTimeout(timer); if (playing) timer = setTimeout(tick, Math.max(120, 1700 / speed) * (B[idx] && B[idx].dr >= 80 ? 1.35 : 1)); }
+function play() { if (idx >= B.length - 1) return; playing = true; $('#play').textContent = '❚❚'; $('#play').setAttribute('aria-label', 'Pause'); schedule(); }
+function pause() { playing = false; clearTimeout(timer); $('#play').textContent = '▶'; $('#play').setAttribute('aria-label', 'Play'); }
+function seek(j, awaySince) {
+  j = Math.max(0, Math.min(B.length - 1, j)); idx = j;
+  lastSeen = awaySince === undefined ? j : awaySince;
+  notes = schedAll.filter(a => a.i > lastSeen && a.i <= j).reverse().map(a => { const c = alertCopy(a.i, a.kind); return { i: a.i, kind: a.kind, t: c.t, b: c.b, at: clock(a.i), by: 'Huddle' }; });
+  $('#cu').classList.remove('show'); phoneView = 'lock';
+  starters = []; renderHist(); $('#card').classList.remove('show'); sinceCard = 0; cardShownAt = 0;
+  const f = pickFact(j); if (f) pushCard(f);
+  render();
+}
+function jump(kind) {
+  const brk = B.findIndex(b => b.inn === 1) - 1;
+  if (kind === 'start') seek(0, -1);
+  else if (kind === 'break') seek(brk, brk);
+  else seek(B.findIndex(b => b.inn === 1 && b.ov === 14) - 1, brk);
+}
+function loadMatch(k) {
+  M = DATA.matches[k]; prep(); seen = new Set();
+  $$('#chips .chip').forEach((b, j) => b.setAttribute('aria-pressed', String(j === k)));
+  $('#fav').innerHTML = M.teams.map(t => `<option ${t === M.teams[1] ? 'selected' : ''}>${esc(t)}</option>`).join('') + '<option value="">Neutral</option>';
+  fav = M.teams[1]; $('#kA').textContent = short(M.teams[0]);
+  $('#hMatches').textContent = fmt(M.model.matches); $('#hRows').textContent = fmt(Math.round(M.model.rows / 1000)) + 'k';
+  $('#sugg').innerHTML = QUICK.map(([k, t]) => `<button type="button" data-q="${k}">${esc(t)}</button>`).join('');
+  $('#ans').textContent = 'Tap a question. Answers come from the match stats, IPL only, and never mention anything after the current ball.';
+  buildSchedule();
+  const brk = B.findIndex(b => b.inn === 1) - 1;
+  seek(B.findIndex(b => b.inn === 1 && b.ov === 11) - 1, brk);
+  play();
+}
+/* ---------- events ---------- */
+$('#play').addEventListener('click', () => playing ? pause() : play());
+$$('#speed button').forEach(b => b.addEventListener('click', () => { speed = +b.dataset.s; $$('#speed button').forEach(o => o.setAttribute('aria-pressed', String(o === b))); schedule(); }));
+$$('[data-j]').forEach(b => b.addEventListener('click', () => { jump(b.dataset.j); play(); }));
+$$('#mode button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.m; $$('#mode button').forEach(o => o.setAttribute('aria-pressed', String(o === b))); buildSchedule(); notes = notes.filter(n => SCH.get(n.i) === n.kind || n.kind === 'result'); render(); }));
+$('#fav').addEventListener('change', e => { fav = e.target.value; });
+$('#spoil').addEventListener('change', e => { spoil = e.target.checked; drawTrace(); });
+$('#fig').addEventListener('click', e => { const s = $('#trace'), r = s.getBoundingClientRect(), px = e.clientX - r.left; let best = 0, bd = 1e9; for (let i = 0; i < s._n; i++) { const dd = Math.abs(s._X(i) - px); if (dd < bd) { bd = dd; best = i; } } seek(best, Math.min(lastSeen, best)); });
+$('#cNext').addEventListener('click', () => { const f = pickFact(idx); if (f) pushCard(f); else $('#cT').textContent = 'That is everything relevant to this moment. More soon.'; });
+$('#notes').addEventListener('click', e => { if (e.target.closest('.note')) openCatch(); });
+$('#cuBack').addEventListener('click', () => { $('#cu').classList.remove('show'); phoneView = 'lock'; if ('speechSynthesis' in window) speechSynthesis.cancel(); });
+$('#cuListen').addEventListener('click', listen);
+$('#sugg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) $('#ans').textContent = quick(b.dataset.q); });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); playing ? pause() : play(); } });
+const ro = new ResizeObserver(() => drawTrace()); ro.observe($('#fig'));
+
+fetch('matches.json').then(r => r.json()).then(d => {
+  DATA = d;
+  $('#chips').innerHTML = d.matches.map((m, k) => `<button class="chip" type="button" aria-pressed="false" data-k="${k}">${esc(m.short[m.teams[0]])} v ${esc(m.short[m.teams[1]])}<small>${esc(m.title)} · ${m.season}</small></button>`).join('');
+  $$('#chips .chip').forEach(b => b.addEventListener('click', () => { pause(); loadMatch(+b.dataset.k); }));
+  loadMatch(0);
+}).catch(() => { $('#bug').textContent = 'Could not load the match data.'; });
+}
+</script>
+</body>
+</html>
